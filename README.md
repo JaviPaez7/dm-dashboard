@@ -2,14 +2,12 @@
 
 <img src="public/og-image.png" width="100%" alt="DM Command Center Banner" />
 
-[![Vercel Deployment](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://dm-dashboard-nine.vercel.app/)
+[![Deploy to VPS](https://img.shields.io/github/actions/workflow/status/JaviPaez7/dm-dashboard/deploy.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Deploy%20to%20VPS)](https://github.com/JaviPaez7/dm-dashboard/actions/workflows/deploy.yml)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![PocketBase](https://img.shields.io/badge/PocketBase-B8DBE4?style=for-the-badge&logo=pocketbase&logoColor=black)](https://pocketbase.io/)
 
 **DM Command Center** es la herramienta definitiva para Dungeon Masters de **D&D 5e**. Diseñada para simplificar la gestión de partidas, permitiéndote centrarte en la narrativa mientras la aplicación se encarga de la mecánica del juego.
-
-🚀 **[Probar la Aplicación en Vivo](https://dm-dashboard-nine.vercel.app/)**
 
 ---
 
@@ -21,9 +19,10 @@
 *   **Sistema de Estados (FX):** Aplica condiciones visuales (Cegado, Envenenado, etc.) con acceso rápido a sus reglas.
 *   **Auto-Foco:** La interfaz sigue automáticamente al combatiente activo.
 
-### ☁️ Persistencia Legado (Cloud Sync)
-*   **Sincronización con Supabase:** Tu **Party** y tus **Notas** ya no se pierden al limpiar el navegador. Todo se guarda de forma segura en tu cuenta.
-*   **Vista de Jugador en Tiempo Real:** Comparte un enlace para que tus jugadores vean el orden de iniciativa y el estado del combate en sus propios dispositivos.
+### ☁️ Cuentas y Sincronización (PocketBase)
+*   **Una cuenta, los mismos datos en todos tus dispositivos:** combate en curso, **Party**, **Notas**, encuentros guardados, preferencias, monstruos y sonidos personalizados se guardan en PocketBase asociados a tu cuenta.
+*   **Login** con email y contraseña o con Google, con recuperación de contraseña.
+*   **Vista de Jugador en Tiempo Real:** Comparte un enlace para que tus jugadores vean el orden de iniciativa y el estado del combate en sus propios dispositivos (suscripción en tiempo real a `encounters_live`).
 
 ### 🐉 Bestiario & Grimorio Integrado
 *   **Búsqueda Instantánea:** Encuentra cualquier monstruo o hechizo oficial de la SRD en milisegundos.
@@ -34,7 +33,7 @@
 *   **Efectos Críticos:** Animaciones especiales y pulsos visuales para los **20 Naturales** y los pifias.
 
 ### 🎵 Soundboard Ambiental
-*   **Atmósferas en Bucle:** Música de taberna, bosques oscuros y combate épico.
+*   **Atmósferas en Bucle:** Música de taberna, bosques oscuros y combate épico, con fundidos de volumen.
 *   **Efectos de Sonido:** Rugidos, hechizos y momentos de tensión al alcance de un botón.
 
 ### 📜 Herramientas de Gestión
@@ -48,9 +47,38 @@
 
 *   **Frontend:** [React.js](https://reactjs.org/) con Hooks y Context API.
 *   **Estilos:** [Tailwind CSS](https://tailwindcss.com/) con una estética Dark Fantasy.
-*   **Backend & Auth:** [Supabase](https://supabase.com/) (PostgreSQL + Auth + Storage).
-*   **Despliegue:** [Vercel](https://vercel.com/).
-*   **Datos:** [D&D 5e API](https://www.dnd5eapi.co/).
+*   **Build:** [Vite](https://vitejs.dev/) + PWA (`vite-plugin-pwa`).
+*   **Backend & Auth:** [PocketBase](https://pocketbase.io/) autoalojado en una VPS (`https://api-dm.javistudio.dev`), configurado en `src/lib/pb.js`.
+*   **Despliegue:** GitHub Actions + rsync a una VPS.
+*   **Datos:** SRD de D&D 5e y bestiario/grimorio incluidos en `src/data`.
+
+---
+
+## 🧑‍💻 Desarrollo local
+
+```bash
+npm install
+npm run dev      # servidor de desarrollo
+npm run lint     # ESLint
+npm run build    # build de producción en dist/
+```
+
+La app apunta por defecto a la API de producción (`src/lib/pb.js`). Para usar otra instancia de PocketBase, cambia la URL ahí.
+
+---
+
+## 🚀 Despliegue
+
+Cada push a `main` ejecuta el workflow [`Deploy to VPS`](.github/workflows/deploy.yml), que:
+
+1.  Instala dependencias y hace `npm run build` (Node 22).
+2.  Sube `dist/` a la VPS con `rsync --delete` por SSH.
+
+También se puede lanzar a mano desde la pestaña *Actions* (`workflow_dispatch`).
+
+Secrets necesarios en el repositorio: `VPS_SSH_KEY`, `VPS_HOST`, `VPS_USER` y `DEPLOY_PATH`.
+
+El backend (PocketBase) se gestiona directamente en la VPS y **no** se despliega con este workflow.
 
 ---
 
