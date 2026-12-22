@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { db } from '../lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import pb from '../lib/pocketbase';
 import ThemeParticles from './ThemeParticles';
 
 const PlayerView = ({ dmId }) => {
@@ -9,28 +8,53 @@ const PlayerView = ({ dmId }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const docRef = doc(db, 'encounters_live', dmId);
-    const unsubscribe = onSnapshot(docRef, (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        if (data && data.state_data) {
-          setEncounterState(data.state_data);
+    let unsubscribe = null;
+
+    const fetchInitialData = async () => {
+      try {
+        const records = await pb.collection('encounters_live').getFullList({
+          filter: `dm_id = "${dmId}"`
+        });
+        if (records.length > 0) {
+          setEncounterState(records[0].state_data);
           setError(null);
         } else {
           setError("No hay ningún combate activo en este momento.");
         }
-      } else {
-        setError("No hay ningún combate activo en este momento.");
+      } catch (err) {
+        console.error("Error al conectar con PocketBase:", err);
+        setError("Error al conectar con la crónica de batalla.");
       }
       setLoading(false);
-    }, (err) => {
-      console.error("Error de conexión en tiempo real:", err);
-      setError("Error al conectar con la crónica de batalla.");
-      setLoading(false);
-    });
+    };
+
+    const subscribeToUpdates = async () => {
+      try {
+        unsubscribe = await pb.collection('encounters_live').subscribe('*', function (e) {
+          if (e.action === 'create' || e.action === 'update') {
+            if (e.record.dm_id === dmId) {
+              setEncounterState(e.record.state_data);
+              setError(null);
+            }
+          } else if (e.action === 'delete') {
+            if (e.record.dm_id === dmId) {
+              setEncounterState(null);
+              setError("El combate ha terminado.");
+            }
+          }
+        });
+      } catch (err) {
+        console.error("Error de conexión en tiempo real:", err);
+      }
+    };
+
+    fetchInitialData();
+    subscribeToUpdates();
 
     return () => {
-      unsubscribe();
+      if (unsubscribe) {
+        pb.collection('encounters_live').unsubscribe('*');
+      }
     };
   }, [dmId]);
 

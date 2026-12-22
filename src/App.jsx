@@ -14,8 +14,7 @@ import Login from "./components/Login";
 import ResetPassword from "./components/ResetPassword";
 import Dice3DCanvas from "./components/Dice3DCanvas";
 import { useAuth } from "./context/AuthContext";
-import { db } from "./lib/firebase";
-import { doc, setDoc, getDocs, collection, query, where, deleteDoc } from "firebase/firestore";
+import pb from "./lib/pocketbase";
 import ThemeParticles from "./components/ThemeParticles";
 
 function App() {
@@ -109,13 +108,24 @@ function App() {
       };
 
       try {
-        await setDoc(doc(db, 'encounters_live', user.id), { 
-          dm_id: user.id, 
-          state_data: state,
-          updated_at: new Date().toISOString()
+        const records = await pb.collection('encounters_live').getFullList({
+          filter: `dm_id = "${user.id}"`
         });
+        
+        if (records.length > 0) {
+          await pb.collection('encounters_live').update(records[0].id, {
+            state_data: state,
+            updated_at: new Date().toISOString()
+          });
+        } else {
+          await pb.collection('encounters_live').create({
+            dm_id: user.id, 
+            state_data: state,
+            updated_at: new Date().toISOString()
+          });
+        }
       } catch (error) {
-        console.error("Error al sincronizar combate:", error);
+        console.error("Error al sincronizar combate en PocketBase:", error);
       }
     };
 
@@ -136,29 +146,26 @@ function App() {
       // Cargar Party desde Firebase
       const fetchParty = async () => {
         try {
-          const q = query(collection(db, 'party_members'), where('dm_id', '==', user.id));
-          const querySnapshot = await getDocs(q);
-          const mappedData = querySnapshot.docs.map(doc => {
-            const p = doc.data();
-            return {
-              id: doc.id,
-              name: p.name,
-              hp: p.hp,
-              maxHp: p.max_hp,
-              ac: p.ac,
-              initiative: p.initiative,
-              isPlayer: p.is_player
-            };
+          const records = await pb.collection('party_members').getFullList({
+            filter: `dm_id = "${user.id}"`
           });
+          const mappedData = records.map(p => ({
+            id: p.id,
+            name: p.name,
+            hp: p.hp,
+            maxHp: p.max_hp,
+            ac: p.ac,
+            initiative: p.initiative,
+            isPlayer: p.is_player
+          }));
           
           if (mappedData.length > 0) {
             setParty(mappedData);
           } else if (party && party.length > 0) {
             // Si la base de datos está vacía pero localmente tenemos un grupo, lo subimos
-            console.log("Subiendo grupo local a Firestore...");
+            console.log("Subiendo grupo local a PocketBase...");
             for (const member of party) {
-              const memberRef = doc(collection(db, 'party_members'));
-              await setDoc(memberRef, {
+              await pb.collection('party_members').create({
                 dm_id: user.id,
                 name: member.name,
                 hp: member.hp,
@@ -168,20 +175,19 @@ function App() {
                 is_player: member.isPlayer
               });
             }
-            // Recargar para sincronizar IDs de Firestore
-            const updatedSnapshot = await getDocs(q);
-            setParty(updatedSnapshot.docs.map(doc => {
-              const p = doc.data();
-              return {
-                id: doc.id,
-                name: p.name,
-                hp: p.hp,
-                maxHp: p.max_hp,
-                ac: p.ac,
-                initiative: p.initiative,
-                isPlayer: p.is_player
-              };
-            }));
+            // Recargar para sincronizar IDs de PocketBase
+            const updatedRecords = await pb.collection('party_members').getFullList({
+              filter: `dm_id = "${user.id}"`
+            });
+            setParty(updatedRecords.map(p => ({
+              id: p.id,
+              name: p.name,
+              hp: p.hp,
+              maxHp: p.max_hp,
+              ac: p.ac,
+              initiative: p.initiative,
+              isPlayer: p.is_player
+            })));
           } else {
             setParty([]);
           }
@@ -376,15 +382,12 @@ function App() {
       }
     });
 
-    // Firebase Sync
+    // PocketBase Sync
     if (user && !user.isAnonymous) {
       try {
         const isNew = typeof newMember.id !== 'string' || newMember.id.length < 10;
-        const memberRef = isNew 
-          ? doc(collection(db, 'party_members')) 
-          : doc(db, 'party_members', newMember.id);
-
-        await setDoc(memberRef, {
+        
+        const data = {
           dm_id: user.id,
           name: newMember.name,
           hp: newMember.hp,
@@ -392,23 +395,25 @@ function App() {
           ac: newMember.ac,
           initiative: newMember.initiative,
           is_player: newMember.isPlayer
-        });
+        };
+
+        if (isNew) {
+          await pb.collection('party_members').create(data);
+        } else {
+          await pb.collection('party_members').update(newMember.id, data);
+        }
         
         // Refetch para asegurar IDs y consistencia
-        const q = query(collection(db, 'party_members'), where('dm_id', '==', user.id));
-        const querySnapshot = await getDocs(q);
-        setParty(querySnapshot.docs.map(doc => {
-          const p = doc.data();
-          return {
-            id: doc.id,
-            name: p.name,
-            hp: p.hp,
-            maxHp: p.max_hp,
-            ac: p.ac,
-            initiative: p.initiative,
-            isPlayer: p.is_player
-          };
-        }));
+        const records = await pb.collection('party_members').getFullList({ filter: `dm_id = "${user.id}"` });
+        setParty(records.map(p => ({
+          id: p.id,
+          name: p.name,
+          hp: p.hp,
+          maxHp: p.max_hp,
+          ac: p.ac,
+          initiative: p.initiative,
+          isPlayer: p.is_player
+        })));
       } catch (error) {
         console.error("Error al guardar miembro de la party:", error);
       }
@@ -419,7 +424,7 @@ function App() {
     setParty(party.filter((p) => p.id !== id));
     if (user && !user.isAnonymous && typeof id === 'string' && id.length >= 10) {
       try {
-        await deleteDoc(doc(db, 'party_members', id));
+        await pb.collection('party_members').delete(id);
       } catch (error) {
         console.error("Error al eliminar miembro de la party:", error);
       }

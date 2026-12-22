@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { db } from '../lib/firebase';
-import { collection, getDocs, doc, setDoc, query, where } from 'firebase/firestore';
+import pb from '../lib/pocketbase';
 
 const TestDB = () => {
   const { user } = useAuth();
@@ -19,16 +18,12 @@ const TestDB = () => {
       setLogs([]);
       addLog("=== Iniciando diagnóstico de base de datos ===");
 
-      // 1. Verificar variables de entorno de Firebase
+      // 1. Verificar variables de entorno de PocketBase
       try {
         const config = {
-          apiKey: import.meta.env.VITE_FIREBASE_API_KEY ? `${import.meta.env.VITE_FIREBASE_API_KEY.slice(0, 6)}...${import.meta.env.VITE_FIREBASE_API_KEY.slice(-4)}` : "FALTA (vacío)",
-          authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "FALTA (vacío)",
-          projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "FALTA (vacío)",
-          appId: import.meta.env.VITE_FIREBASE_APP_ID || "FALTA (vacío)"
+          pocketbaseUrl: import.meta.env.VITE_POCKETBASE_URL || "https://api-dm.javistudio.dev",
         };
-        addLog(`Configuración de Firebase detectada: Proyecto ID = ${config.projectId}, Auth Domain = ${config.authDomain}`);
-        addLog(`API Key: ${config.apiKey}`);
+        addLog(`URL de PocketBase configurada: ${config.pocketbaseUrl}`);
       } catch (err) {
         addLog(`Error al leer variables de entorno: ${err.message}`, 'error');
       }
@@ -45,12 +40,11 @@ const TestDB = () => {
       // 3. Probar lectura de Monstruos Personalizados sin filtro
       try {
         addLog("Intentando leer TODA la colección 'custom_monsters' sin filtros...");
-        const allMonstersSnap = await getDocs(collection(db, 'custom_monsters'));
-        addLog(`Éxito total. Se encontraron ${allMonstersSnap.size} monstruos en total en la colección 'custom_monsters'.`);
+        const records = await pb.collection('custom_monsters').getFullList();
+        addLog(`Éxito total. Se encontraron ${records.length} monstruos en total en la colección 'custom_monsters'.`);
         
-        allMonstersSnap.forEach(doc => {
-          const data = doc.data();
-          addLog(`Monstruo: ID = ${doc.id}, Nombre = ${data.name}, user_id = ${data.user_id}`);
+        records.forEach(data => {
+          addLog(`Monstruo: ID = ${data.id}, Nombre = ${data.name}, user_id = ${data.user_id}`);
         });
       } catch (err) {
         addLog(`Error al leer colección sin filtros: ${err.message}`, 'error');
@@ -59,12 +53,10 @@ const TestDB = () => {
       // 4. Probar lectura de Monstruos Personalizados con filtro del usuario actual
       try {
         addLog(`Intentando leer 'custom_monsters' filtrando por user_id == '${user.id}'...`);
-        const q = query(collection(db, 'custom_monsters'), where('user_id', '==', user.id));
-        const userMonstersSnap = await getDocs(q);
-        addLog(`Éxito. Se encontraron ${userMonstersSnap.size} monstruos asociados a tu UID.`);
+        const records = await pb.collection('custom_monsters').getFullList({ filter: `user_id = "${user.id}"` });
+        addLog(`Éxito. Se encontraron ${records.length} monstruos asociados a tu UID.`);
         
-        userMonstersSnap.forEach(doc => {
-          const data = doc.data();
+        records.forEach(data => {
           addLog(`Tu Monstruo: Nombre = ${data.name}, HP = ${data.hp}, AC = ${data.ac}`);
         });
       } catch (err) {
@@ -74,9 +66,8 @@ const TestDB = () => {
       // 5. Probar lectura del grupo (party_members)
       try {
         addLog(`Intentando leer 'party_members' para dm_id == '${user.id}'...`);
-        const q = query(collection(db, 'party_members'), where('dm_id', '==', user.id));
-        const partySnap = await getDocs(q);
-        addLog(`Éxito. Se encontraron ${partySnap.size} miembros de grupo asociados a tu UID.`);
+        const records = await pb.collection('party_members').getFullList({ filter: `dm_id = "${user.id}"` });
+        addLog(`Éxito. Se encontraron ${records.length} miembros de grupo asociados a tu UID.`);
       } catch (err) {
         addLog(`Error al leer party_members: ${err.message}`, 'error');
       }
@@ -91,8 +82,7 @@ const TestDB = () => {
     if (!user) return;
     setTestWriteStatus('Escribiendo...');
     try {
-      const testRef = doc(db, 'test_connection', user.id);
-      await setDoc(testRef, {
+      await pb.collection('test_connection').create({
         updated_at: new Date().toISOString(),
         user_id: user.id,
         email: user.email

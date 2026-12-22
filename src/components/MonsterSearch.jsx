@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import { bestiarioES } from "../data/monstruos_es";
 import { bestiarioSRD } from "../data/monstruos_srd";
 import { adaptarMonstruoSRD } from "../utils/adaptadorMonstruos";
-import { db } from "../lib/firebase";
-import { collection, getDocs, query as firestoreQuery, where, doc, deleteDoc } from "firebase/firestore";
+import pb from "../lib/pocketbase";
 import { useAuth } from "../context/AuthContext";
 import MonsterCreatorModal from "./MonsterCreatorModal";
 
@@ -87,13 +86,10 @@ const MonsterSearch = ({ onAddMonster, onViewStatBlock }) => {
     const fetchCustomMonsters = async () => {
       setError("");
       try {
-        const q = firestoreQuery(collection(db, 'custom_monsters'), where('user_id', '==', user.id));
-        const querySnapshot = await getDocs(q);
-        const data = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setCustomMonsters(data);
+        const records = await pb.collection('custom_monsters').getFullList({
+          filter: `user_id = "${user.id}"`,
+        });
+        setCustomMonsters(records);
       } catch (error) {
         console.error("Error al cargar monstruos custom:", error);
         setError(`Error al cargar monstruos personalizados: ${error.message || error}`);
@@ -115,7 +111,7 @@ const MonsterSearch = ({ onAddMonster, onViewStatBlock }) => {
         setCustomMonsters(updated);
         setResults(prev => prev.filter(r => r.index !== id));
       } else {
-        await deleteDoc(doc(db, 'custom_monsters', id));
+        await pb.collection('custom_monsters').delete(id);
         setCustomMonsters(prev => prev.filter(m => m.id !== id));
         setResults(prev => prev.filter(r => r.index !== id));
       }

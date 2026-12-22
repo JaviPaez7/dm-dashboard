@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { db } from "../lib/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import pb from "../lib/pocketbase";
 import { useAuth } from "../context/AuthContext";
 
 const Notepad = () => {
@@ -20,16 +19,17 @@ const Notepad = () => {
       }
       
       try {
-        const docRef = doc(db, 'dm_notes', user.id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setNote(docSnap.data().content || "");
+        const records = await pb.collection('dm_notes').getFullList({
+          filter: `dm_id = "${user.id}"`,
+        });
+        if (records.length > 0) {
+          setNote(records[0].content || "");
         } else {
           const savedNote = localStorage.getItem("dm_notepad");
           if (savedNote) setNote(savedNote);
         }
       } catch (error) {
-        console.error("Error al cargar nota de Firebase:", error);
+        console.error("Error al cargar nota de PocketBase:", error);
         const savedNote = localStorage.getItem("dm_notepad");
         if (savedNote) setNote(savedNote);
       }
@@ -49,13 +49,24 @@ const Notepad = () => {
     timeoutRef.current = setTimeout(async () => {
       if (user && !user.isAnonymous) {
         try {
-          await setDoc(doc(db, 'dm_notes', user.id), {
-            dm_id: user.id,
-            content: text,
-            updated_at: new Date().toISOString()
+          const records = await pb.collection('dm_notes').getFullList({
+            filter: `dm_id = "${user.id}"`,
           });
+          
+          if (records.length > 0) {
+            await pb.collection('dm_notes').update(records[0].id, {
+              content: text,
+              updated_at: new Date().toISOString()
+            });
+          } else {
+            await pb.collection('dm_notes').create({
+              dm_id: user.id,
+              content: text,
+              updated_at: new Date().toISOString()
+            });
+          }
         } catch (error) {
-          console.error("Error al guardar nota en Firebase:", error);
+          console.error("Error al guardar nota en PocketBase:", error);
         }
       }
     }, 1500);

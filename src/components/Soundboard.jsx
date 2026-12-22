@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { db } from "../lib/firebase";
-import { collection, getDocs, query, where, doc, setDoc, deleteDoc } from "firebase/firestore";
+import pb from "../lib/pocketbase";
 import { useAuth } from "../context/AuthContext";
 
 // Configura aquí tus audios.
@@ -324,31 +323,19 @@ const Soundboard = () => {
 
   const fetchCustomSounds = async () => {
     try {
-      const q = query(
-        collection(db, 'custom_sounds'),
-        where('user_id', '==', user.id)
-      );
-      const querySnapshot = await getDocs(q);
-      const data = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-
-      // Ordenar en memoria por created_at descendente
-      data.sort((a, b) => {
-        const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
-        const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
-        return dateB - dateA;
+      const records = await pb.collection('custom_sounds').getFullList({
+        filter: `user_id = "${user.id}"`,
+        sort: '-created_at',
       });
       
-      setCustomTracks(data.map(track => ({
+      setCustomTracks(records.map(track => ({
         ...track,
         file: track.url,
         loop: track.is_loop,
         isCustom: true
       })));
     } catch (error) {
-      console.error("Error al cargar sonidos de Firebase:", error);
+      console.error("Error al cargar sonidos de PocketBase:", error);
     }
   };
 
@@ -363,8 +350,7 @@ const Soundboard = () => {
     
     setIsSubmitting(true);
     try {
-      const docRef = doc(collection(db, 'custom_sounds'));
-      await setDoc(docRef, {
+      await pb.collection('custom_sounds').create({
         user_id: user.id,
         label: newSound.label,
         url: newSound.url,
@@ -379,7 +365,7 @@ const Soundboard = () => {
       setShowAddModal(false);
       fetchCustomSounds();
     } catch (error) {
-      console.error("Error al añadir sonido en Firebase:", error);
+      console.error("Error al añadir sonido en PocketBase:", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -389,10 +375,10 @@ const Soundboard = () => {
     e.stopPropagation();
     if (!confirm("¿Borrar este sonido?")) return;
     try {
-      await deleteDoc(doc(db, 'custom_sounds', id));
+      await pb.collection('custom_sounds').delete(id);
       fetchCustomSounds();
     } catch (error) {
-      console.error("Error al borrar sonido en Firebase:", error);
+      console.error("Error al borrar sonido en PocketBase:", error);
     }
   };
 

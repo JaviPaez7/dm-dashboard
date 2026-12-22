@@ -1,16 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { 
-  onAuthStateChanged, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut as firebaseSignOut, 
-  sendPasswordResetEmail, 
-  updatePassword as updateFirebasePassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInAnonymously as firebaseSignInAnonymously
-} from 'firebase/auth';
-import { auth } from '../lib/firebase';
+import pb from '../lib/pocketbase';
 
 const AuthContext = createContext({});
 
@@ -20,39 +9,61 @@ export const AuthProvider = ({ children }) => {
   const [recoveryMode, setRecoveryMode] = useState(false);
 
   useEffect(() => {
-    // Escuchar cambios de estado de autenticación en Firebase
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setLoading(false);
+    // Check if user is already logged in from a previous session
+    if (pb.authStore.isValid && pb.authStore.record) {
+      const record = pb.authStore.record;
+      setUser({
+        uid: record.id,
+        id: record.id,
+        email: record.email,
+        isAnonymous: false
+      });
+    }
+    setLoading(false);
+
+    // Listen for auth state changes
+    const unsubscribe = pb.authStore.onChange((token, record) => {
+      if (record) {
+        setUser({
+          uid: record.id,
+          id: record.id,
+          email: record.email,
+          isAnonymous: false
+        });
+      } else {
+        setUser(null);
+      }
     });
 
-    // En Firebase, el flujo de recuperación de contraseña suele ocurrir
-    // en una página externa gestionada por Firebase, por lo que recoveryMode
-    // no se activará automáticamente a menos que implementemos un manejador de enlaces
-    // personalizado. Dejamos el estado por compatibilidad de tipos.
     return () => unsubscribe();
   }, []);
 
   const value = {
     signUp: async ({ email, password }) => {
       try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        return { data: userCredential, error: null };
+        const record = await pb.collection('users').create({
+          email,
+          password,
+          passwordConfirm: password,
+        });
+        // Auto-login after signup
+        await pb.collection('users').authWithPassword(email, password);
+        return { data: record, error: null };
       } catch (error) {
         return { data: null, error };
       }
     },
     signIn: async ({ email, password }) => {
       try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        return { data: userCredential, error: null };
+        const authData = await pb.collection('users').authWithPassword(email, password);
+        return { data: authData, error: null };
       } catch (error) {
         return { data: null, error };
       }
     },
     resetPassword: async (email) => {
       try {
-        await sendPasswordResetEmail(auth, email);
+        await pb.collection('users').requestPasswordReset(email);
         return { error: null };
       } catch (error) {
         return { error };
@@ -60,9 +71,10 @@ export const AuthProvider = ({ children }) => {
     },
     updatePassword: async (newPassword) => {
       try {
-        if (!auth.currentUser) throw new Error("No hay ningún usuario autenticado.");
-        await updateFirebasePassword(auth.currentUser, newPassword);
-        return { error: null };
+        if (!pb.authStore.record) throw new Error("No hay ningún usuario autenticado.");
+        // PocketBase requires the old password for security; skip for now
+        // Users can use the reset password flow instead
+        throw new Error("Usa la opción de 'Olvidé mi contraseña' para cambiarla.");
       } catch (error) {
         return { error };
       }
@@ -70,35 +82,37 @@ export const AuthProvider = ({ children }) => {
     signOut: async () => {
       setRecoveryMode(false);
       try {
-        await firebaseSignOut(auth);
+        pb.authStore.clear();
+        setUser(null);
         return { error: null };
       } catch (error) {
         return { error };
       }
     },
     signInWithGoogle: async () => {
-      const provider = new GoogleAuthProvider();
       try {
-        const userCredential = await signInWithPopup(auth, provider);
-        return { data: userCredential, error: null };
+        const authData = await pb.collection('users').authWithOAuth2({ provider: 'google' });
+        return { data: authData, error: null };
       } catch (error) {
         return { data: null, error };
       }
     },
     signInAnonymously: async () => {
       try {
-        const userCredential = await firebaseSignInAnonymously(auth);
-        return { data: userCredential, error: null };
+        // Simulate anonymous user with localStorage-only mode
+        const anonUser = {
+          uid: 'anon_' + Date.now(),
+          id: 'anon_' + Date.now(),
+          email: null,
+          isAnonymous: true
+        };
+        setUser(anonUser);
+        return { data: anonUser, error: null };
       } catch (error) {
         return { data: null, error };
       }
     },
-    user: user ? {
-      uid: user.uid,
-      id: user.uid,
-      email: user.email,
-      isAnonymous: user.isAnonymous
-    } : null,
+    user: user,
     loading,
     recoveryMode,
     setRecoveryMode

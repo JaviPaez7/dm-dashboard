@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { db } from '../lib/firebase';
-import { collection, doc, setDoc } from 'firebase/firestore';
+import pb from '../lib/pocketbase';
 import { useAuth } from '../context/AuthContext';
 
 const INITIAL_STATE = {
@@ -83,13 +82,12 @@ const MonsterCreatorModal = ({ isOpen, onClose, onMonsterCreated }) => {
         localSaved.push(monsterData);
         localStorage.setItem("dm_custom_monsters", JSON.stringify(localSaved));
       } else {
-        // Guardar en Firestore
-        const docRef = doc(collection(db, 'custom_monsters'));
+        // Guardar en PocketBase
+        const record = await pb.collection('custom_monsters').create(newMonster);
         monsterData = {
-          id: docRef.id,
+          id: record.id,
           ...newMonster
         };
-        await setDoc(docRef, monsterData);
       }
 
       onMonsterCreated(monsterData); 
