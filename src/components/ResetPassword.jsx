@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import AuthSplit from './AuthSplit';
 
 const ResetPassword = () => {
   const [password, setPassword] = useState('');
@@ -39,19 +40,7 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-gray-200 flex items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(184,134,11,0.1)_0%,transparent_70%)] pointer-events-none"></div>
-      
-      <div className="relative w-full max-w-md animate-fade-in">
-        <div className="bg-[#121212] p-8 md:p-10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] border-2 border-yellow-900/30 relative">
-          <div className="text-center mb-10 relative">
-            <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-yellow-500 to-yellow-800 tracking-[0.1em] uppercase mb-2" style={{ fontFamily: "'Cinzel Decorative', serif" }}>
-              Restaurar Sello
-            </h1>
-            <div className="h-px w-24 bg-gradient-to-r from-transparent via-yellow-800 to-transparent mx-auto mb-4"></div>
-            <p className="text-gray-500 text-[10px] uppercase tracking-[0.2em] font-bold">Establece tu nueva credencial</p>
-          </div>
-
+    <AuthSplit title="Restaurar sello" subtitle="Establece tu nueva credencial">
           {error && (
             <div className="bg-red-950/40 border-l-4 border-red-600 p-4 rounded mb-6 text-xs font-bold text-red-200 animate-shake flex items-center gap-3">
               <span>⚠️</span> {error}
@@ -67,7 +56,7 @@ const ResetPassword = () => {
           {!success && (
             <form onSubmit={handleSubmit} className="flex flex-col gap-6">
               <div className="group">
-                <label className="block text-gray-500 text-[10px] uppercase font-black tracking-widest mb-2 group-focus-within:text-yellow-600" htmlFor="password">
+                <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-gray-400 transition-colors group-focus-within:text-yellow-500" htmlFor="password">
                   Nuevo Sello Sagrado
                 </label>
                 <div className="relative">
@@ -77,7 +66,7 @@ const ResetPassword = () => {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-4 focus:outline-none focus:border-yellow-700 transition-all text-sm"
+                    className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-3.5 focus:outline-none focus:border-yellow-700 transition-all text-sm"
                     placeholder="••••••••"
                     required
                   />
@@ -85,7 +74,7 @@ const ResetPassword = () => {
               </div>
 
               <div className="group">
-                <label className="block text-gray-500 text-[10px] uppercase font-black tracking-widest mb-2 group-focus-within:text-yellow-600" htmlFor="confirm">
+                <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-gray-400 transition-colors group-focus-within:text-yellow-500" htmlFor="confirm">
                   Confirmar Sello
                 </label>
                 <div className="relative">
@@ -95,7 +84,7 @@ const ResetPassword = () => {
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-4 focus:outline-none focus:border-yellow-700 transition-all text-sm"
+                    className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-3.5 focus:outline-none focus:border-yellow-700 transition-all text-sm"
                     placeholder="••••••••"
                     required
                   />
@@ -117,9 +106,7 @@ const ResetPassword = () => {
               </button>
             </form>
           )}
-        </div>
-      </div>
-    </div>
+    </AuthSplit>
   );
 };
 
