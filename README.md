@@ -9,6 +9,8 @@
 
 **DM Command Center** es la herramienta definitiva para Dungeon Masters de **D&D 5e**. Diseñada para simplificar la gestión de partidas, permitiéndote centrarte en la narrativa mientras la aplicación se encarga de la mecánica del juego.
 
+🚀 **[Probar la aplicación en vivo](https://dm-dashboard.javistudio.dev/)** · Se puede entrar como invitado, sin cuenta.
+
 ---
 
 ## ✨ Características Legendarias
