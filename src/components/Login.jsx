@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import AuthSplit from './AuthSplit';
+
+/** La «G» lleva sus cuatro colores porque lo piden las normas de marca de Google. */
+const GoogleMark = () => (
+  <svg viewBox="0 0 48 48" aria-hidden="true" className="h-5 w-5 shrink-0">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -79,39 +90,32 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-gray-200 flex items-center justify-center p-6 relative overflow-hidden">
-      {/* Fondo de ambiente */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(139,0,0,0.15)_0%,transparent_70%)] pointer-events-none"></div>
-      <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/dark-matter.png')] opacity-20 pointer-events-none"></div>
-
-      <div className="relative w-full max-w-md animate-fade-in">
-        {/* Adorno superior (Dungeons Style) */}
-        <div className="flex justify-center mb-[-20px] relative z-10">
-          <div className="bg-[#1a1a1a] border-2 border-yellow-700 w-16 h-16 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(184,134,11,0.4)]">
-             <span className="text-3xl">🐲</span>
-          </div>
-        </div>
-
-        <div className="bg-[#121212] p-8 md:p-10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] border-2 border-gray-800 relative">
-          {/* Borde interior dorado sutil */}
-          <div className="absolute inset-1 border border-yellow-900/20 rounded-xl pointer-events-none"></div>
-          <div className="text-center mb-10 relative">
-            <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-red-500 to-red-900 tracking-[0.1em] uppercase mb-2 drop-shadow-2xl" style={{ fontFamily: "'Cinzel Decorative', serif" }}>
-              DM Center
-            </h1>
-            <div className="h-px w-24 bg-gradient-to-r from-transparent via-red-800 to-transparent mx-auto mb-4"></div>
-            <p className="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-bold">Inicia tu Campaña</p>
-          </div>
-
+    <AuthSplit title="DM Center" subtitle="Inicia tu campaña">
         {error && (
           <div className={`border-l-4 p-4 rounded mb-6 text-xs font-bold flex items-center gap-3 animate-shake ${resetSent ? 'bg-green-950/40 border-green-600 text-green-200' : 'bg-red-950/40 border-red-600 text-red-200'}`}>
             <span>{resetSent ? '✉️' : '⚠️'}</span> {error}
           </div>
         )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6 relative">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-gray-600 bg-[#161616] py-3.5 text-sm font-bold text-gray-100 transition-all hover:border-yellow-600/60 hover:bg-[#202020] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <GoogleMark />
+              Continuar con Google
+            </button>
+
+            <div className="flex items-center text-[11px] font-bold uppercase tracking-widest text-gray-400">
+              <span className="h-px flex-1 bg-gray-800" />
+              <span className="px-4">o con tu correo</span>
+              <span className="h-px flex-1 bg-gray-800" />
+            </div>
+
             <div className="group">
-              <label className="block text-gray-500 text-[10px] uppercase font-black tracking-widest mb-2 group-focus-within:text-yellow-600 transition-colors" htmlFor="email">
+              <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-gray-400 transition-colors group-focus-within:text-yellow-500" htmlFor="email">
                 Pergamino de Identidad (Email)
               </label>
               <div className="relative">
@@ -121,7 +125,7 @@ const Login = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-4 focus:outline-none focus:border-red-700 focus:bg-red-900/5 transition-all text-sm"
+                  className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-3.5 focus:outline-none focus:border-red-700 focus:bg-red-900/5 transition-all text-sm"
                   placeholder="tu@reino.com"
                   required
                 />
@@ -129,7 +133,7 @@ const Login = () => {
             </div>
 
             <div className="group">
-              <label className="block text-gray-500 text-[10px] uppercase font-black tracking-widest mb-2 group-focus-within:text-yellow-600 transition-colors" htmlFor="password">
+              <label className="mb-2 block text-[11px] font-black uppercase tracking-widest text-gray-400 transition-colors group-focus-within:text-yellow-500" htmlFor="password">
                 Sello Sagrado (Contraseña)
               </label>
               <div className="relative">
@@ -139,7 +143,7 @@ const Login = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-4 focus:outline-none focus:border-red-700 focus:bg-red-900/5 transition-all text-sm"
+                  className="w-full bg-black/40 border-b-2 border-gray-800 text-white rounded-t-lg pl-12 pr-4 py-3.5 focus:outline-none focus:border-red-700 focus:bg-red-900/5 transition-all text-sm"
                   placeholder="••••••••"
                   required={!isRegistering}
                 />
@@ -149,7 +153,7 @@ const Login = () => {
                   <button
                     type="button"
                     onClick={handleResetPassword}
-                    className="text-[10px] text-gray-600 hover:text-red-500 uppercase font-bold tracking-tighter transition-colors"
+                    className="text-[11px] text-gray-400 hover:text-red-400 uppercase font-bold tracking-tight transition-colors"
                   >
                     ¿Olvidaste tu sello sagrado?
                   </button>
@@ -160,7 +164,7 @@ const Login = () => {
             <button
               type="submit"
               disabled={loading}
-              className={`relative overflow-hidden group w-full py-4 rounded-lg font-black text-xs uppercase tracking-[0.2em] shadow-2xl mt-4 transition-all active:scale-95 ${
+              className={`relative overflow-hidden group w-full py-4 rounded-lg font-black text-xs uppercase tracking-[0.2em] mt-1 transition-all active:scale-95 ${
                 loading 
                   ? 'bg-gray-800 text-gray-600 cursor-not-allowed' 
                   : 'bg-gradient-to-r from-red-900 to-red-700 text-white hover:from-red-800 hover:to-red-600'
@@ -178,37 +182,15 @@ const Login = () => {
               </div>
               <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             </button>
-
-            {/* Divisor "O" */}
-            <div className="flex items-center my-2 shrink-0">
-              <div className="flex-grow h-px bg-gray-800/80"></div>
-              <span className="px-4 text-[10px] uppercase font-bold tracking-widest text-gray-600">O entra con</span>
-              <div className="flex-grow h-px bg-gray-800/80"></div>
-            </div>
-
-            {/* Botón de Google */}
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={loading}
-              className={`w-full py-3.5 rounded-lg border border-gray-700 bg-[#161616] hover:bg-[#202020] text-gray-300 font-black text-xs uppercase tracking-[0.15em] flex items-center justify-center gap-2.5 transition-all shadow-md active:scale-95 ${
-                loading ? 'opacity-50 cursor-not-allowed' : 'hover:border-yellow-600/50 hover:text-white'
-              }`}
-            >
-              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <path d="M12.24 10.285V13.4h6.887C18.2 15.614 15.645 18 12.24 18c-3.86 0-7-3.14-7-7s3.14-7 7-7c1.706 0 3.268.618 4.49 1.642l2.437-2.437C17.37 1.583 14.915 1 12.24 1 6.58 1 2 5.58 2 11.24s4.58 10.24 10.24 10.24c5.795 0 10.254-4.074 10.254-10.24 0-.58-.063-1.185-.18-1.755H12.24z" />
-              </svg>
-              <span>Google</span>
-            </button>
           </form>
 
-          <div className="mt-8 text-center border-t border-gray-800/50 pt-6 flex flex-col gap-4 items-center">
+          <div className="mt-6 flex flex-col items-center gap-4 text-center">
             <button
               onClick={() => {
                 setIsRegistering(!isRegistering);
                 setError('');
               }}
-              className="text-gray-500 hover:text-yellow-600 text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
+              className="text-gray-400 hover:text-yellow-500 text-[11px] font-black uppercase tracking-widest transition-all hover:scale-105"
             >
               {isRegistering
                 ? '¿Ya posees linaje? Inicia sesión'
@@ -219,19 +201,12 @@ const Login = () => {
               type="button"
               onClick={handleGuestSignIn}
               disabled={loading}
-              className="text-gray-600 hover:text-green-500 text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
+              className="text-gray-400 hover:text-green-400 text-[11px] font-black uppercase tracking-widest transition-all hover:scale-105"
             >
               ⚔️ Entrar como Invitado (sin guardado)
             </button>
           </div>
-        </div>
-
-        {/* Footer sutil */}
-        <p className="text-center text-[9px] text-gray-700 mt-8 uppercase tracking-[0.5em] font-bold">
-          © 2026 DM Command Center • Versión Legendaria
-        </p>
-      </div>
-    </div>
+    </AuthSplit>
   );
 };
 
