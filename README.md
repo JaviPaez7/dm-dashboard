@@ -7,7 +7,7 @@
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![PocketBase](https://img.shields.io/badge/PocketBase-B8DBE4?style=for-the-badge&logo=pocketbase&logoColor=black)](https://pocketbase.io/)
 
-**DM Command Center** es la herramienta definitiva para Dungeon Masters de **D&D 5e**. Diseñada para simplificar la gestión de partidas, permitiéndote centrarte en la narrativa mientras la aplicación se encarga de la mecánica del juego.
+**DM Command Center** es una herramienta para Dungeon Masters de **D&D 5e**. Diseñada para simplificar la gestión de partidas, permitiéndote centrarte en la narrativa mientras la aplicación se encarga de la mecánica del juego.
 
 🚀 **[Probar la aplicación en vivo](https://dm-dashboard.javistudio.dev/)** · Se puede entrar como invitado, sin cuenta.
 
@@ -32,7 +32,7 @@
 
 ### 🎲 Dados del Destino (Epic Roll)
 *   **Torre de Dados:** Sistema de tiradas con historial.
-*   **Efectos Críticos:** Animaciones especiales y pulsos visuales para los **20 Naturales** y los pifias.
+*   **Efectos Críticos:** Animaciones especiales y pulsos visuales para los **20 Naturales** y las pifias.
 
 ### 🎵 Soundboard Ambiental
 *   **Atmósferas en Bucle:** Música de taberna, bosques oscuros y combate épico, con fundidos de volumen.
